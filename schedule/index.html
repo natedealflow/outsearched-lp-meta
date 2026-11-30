@@ -398,16 +398,18 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
     u.searchParams.set('primary_color','bda25b');
     if(name) u.searchParams.set('name', name);
     if(email) u.searchParams.set('email', email);
-    // Calendly questions 1 and 2 ask the $5K question and cell phone again. Pre-answer them from the form.
+    // Calendly Ads event questions, in order: a1 $5K/month (Yes/No), a2 cell phone, a3 'What best describes you?'. a1 and a2 come from the form; Tally has no buyer-type question, so a3 defaults to 'Individual buyer' (the buyer can change it). Text reminders use Calendly's own optional SMS box, which cannot be prefilled.
     if(extra && extra.budget === 'Yes') u.searchParams.set('a1', 'Yes');
     if(extra && extra.phone){ var dg = String(extra.phone).replace(/\D/g,''); if(dg.length===10) dg='1'+dg; if(dg.length>=11) u.searchParams.set('a2', '+'+dg); }
+    u.searchParams.set('a3', 'Individual buyer');
     keep.forEach(function(k){ if(params.get(k)) u.searchParams.set(k, params.get(k)); });
     if(!params.get('utm_term') && params.get('utm_keyword')) u.searchParams.set('utm_term', params.get('utm_keyword'));
     if(!params.get('utm_source')) u.searchParams.set('utm_source', cfg.source);
     var url = u.toString().replace(/\+/g, '%20');
     w.setAttribute('data-url', url);
     // widget.js is loaded in the background when the page opens, so the calendar appears fast.
-    (function go(n){ if(window.Calendly && Calendly.initInlineWidget){ Calendly.initInlineWidget({url: url, parentElement: w}); } else if(n < 100){ setTimeout(function(){ go(n+1); }, 100); } })(0);
+    // resize: true grows the box to Calendly's page height (calendly.page_height), so there's no inner scroll and Schedule Event stays in the page flow.
+    (function go(n){ if(window.Calendly && Calendly.initInlineWidget){ Calendly.initInlineWidget({url: url, parentElement: w, resize: true}); } else if(n < 100){ setTimeout(function(){ go(n+1); }, 100); } })(0);
   }
   // Step tracking (Nov 23, 2026): custom pixel events when the form loads and on each Tally page, once per page per visit.
   // Does not touch PageView, Lead or Schedule. Shows where applicants stop: 1 contact with name, phone and email; 2 search stage; 3 liquid capital; 4 $5K/month.
