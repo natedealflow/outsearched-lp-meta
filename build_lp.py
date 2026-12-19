@@ -56,6 +56,10 @@ COPY = {
         "cta_top": "Book a strategy call", "cta": "Book a strategy call",
     },
 }
+# Meta ads already point at /schedule. That page keeps its own headline. The homepage uses COPY.
+SCHEDULE_H1 = {
+    "meta": "You have the capital and the buy box. <span class=\"gold\">We get you talking to owners.</span>",
+}
 LOGO = "/assets/logo-reversed-sm.png"  # 345x104 optimized copy of logo-reversed.png (shown at 36 to 46px tall)
 TRUSTPILOT = "https://www.trustpilot.com/review/outsearched.com"
 # GoHighLevel inbound webhook (OutSearched sub-account, workflow "Ad Landing Page Applications").
@@ -403,8 +407,10 @@ def form_block(v):
       </div>"""
 
 
-def page(v):
-    c = COPY[v.get("copy", "default")]
+def page(v, h1=None):
+    c = dict(COPY[v.get("copy", "default")])
+    if h1:
+        c["h1"] = h1
     sub = (f'<span class="sub-long">{c["sub"]}</span><span class="sub-short">{c["sub_short"]}</span>' if c["sub_short"] else c["sub"])
     stats = "".join(f"<li><b>{e(a)}</b><span>{e(b)}</span></li>" for a, b in STATS)
     steps = "".join(f"""
@@ -843,7 +849,7 @@ if __name__ == "__main__":
         for sub in ["schedule"]:
             os.makedirs(os.path.join(dst, sub), exist_ok=True)
             with open(os.path.join(dst, sub, "index.html"), "w") as f:
-                f.write(page(v))
+                f.write(page(v, h1=SCHEDULE_H1.get(key)))
         # Any other unknown path: send the visitor to the home page, keeping the ad's tracking parameters.
         with open(os.path.join(dst, "404.html"), "w") as f:
             f.write('<!doctype html><meta charset="utf-8"><title>OutSearched</title><meta name="robots" content="noindex">'
