@@ -16,6 +16,8 @@ OUT = {"google": "/home/claude/outsearched-lp-google", "meta": "/home/claude/out
 
 # ------------------------------------------------------------------ config
 CALENDLY_ADS = "https://calendly.com/nate-outsearched/strategy-call-with-outsearched-website-clone"
+# Clone of the ads event with the $5,000 question removed. Phone is question 1 (a1) and description is question 2 (a2).
+CALENDLY_BOOT = "https://calendly.com/nate-outsearched/strategy-call-with-outsearched-clone"
 VARIANTS = {
     "google": {
         "domain": "live.outsearched.com",
@@ -53,6 +55,10 @@ COPY = {
         "form_head": "Book your strategy call", "form_sub": "A few quick questions, then pick a time",
         "cta_top": "Book a strategy call", "cta": "Book a strategy call",
     },
+}
+# Meta ads already point at /schedule. That page keeps its own headline. The homepage uses COPY.
+SCHEDULE_H1 = {
+    "meta": "You have the capital and the buy box. <span class=\"gold\">We get you talking to owners.</span>",
 }
 LOGO = "/assets/logo-reversed-sm.png"  # 345x104 optimized copy of logo-reversed.png (shown at 36 to 46px tall)
 TRUSTPILOT = "https://www.trustpilot.com/review/outsearched.com"
@@ -390,8 +396,7 @@ def form_block(v):
           {form}
           <div class="dq" id="dq">
             <p class="dq-title" id="dq-title">Thanks for applying.</p>
-            <p>Based on your answers, a strategy call isn't the right next step yet. Our clients are ready to start a search within 60 days, with at least $250K in liquid capital and $5,000 a month for deal flow.</p>
-            <p>When your timing or budget changes, apply again and we'll pick it up from there.</p>
+            <p>Based on your answers, a strategy call isn't the right next step yet. When your timing or plans change, apply again and we'll pick it up from there.</p>
           </div>
           <div class="{cal_cls}" id="cal">
             <p class="cal-note" id="cal-note">Pick a time for your free strategy call with Nate.</p>
@@ -402,8 +407,10 @@ def form_block(v):
       </div>"""
 
 
-def page(v):
-    c = COPY[v.get("copy", "default")]
+def page(v, h1=None):
+    c = dict(COPY[v.get("copy", "default")])
+    if h1:
+        c["h1"] = h1
     sub = (f'<span class="sub-long">{c["sub"]}</span><span class="sub-short">{c["sub_short"]}</span>' if c["sub_short"] else c["sub"])
     stats = "".join(f"<li><b>{e(a)}</b><span>{e(b)}</span></li>" for a, b in STATS)
     steps = "".join(f"""
@@ -569,21 +576,29 @@ def page(v):
     try{{ if(cfg.googleAds && window.gtag) gtag('event','generate_lead'); }}catch(e){{}}
     try{{ if(cfg.metaPixel && window.fbq) fbq('track','Lead'); }}catch(e){{}}
   }}
+  var CAL_BOOT = "{CALENDLY_BOOT}";
   var loaded = false;
   function showCalendly(name, email, note, extra){{
     var box = document.getElementById('cal'); box.classList.add('show');
     if(note) document.getElementById('cal-note').textContent = note;
     if(loaded) return; loaded = true;
     var w = document.getElementById('cal-widget');
-    var u = new URL(w.getAttribute('data-base'));
+    var bootCal = !!(extra && extra.tier === 'Bootstrapped');
+    var u = new URL(bootCal ? CAL_BOOT : w.getAttribute('data-base'));
     u.searchParams.set('hide_gdpr_banner','1');
     u.searchParams.set('primary_color','bda25b');
     if(name) u.searchParams.set('name', name);
     if(email) u.searchParams.set('email', email);
+    if(bootCal){{
+      // Clone event dropped the $5,000 question, so phone is question 1 (a1) and description is question 2 (a2).
+      if(extra && extra.phone){{ var bd = String(extra.phone).replace(/\\D/g,''); if(bd.length===10) bd='1'+bd; if(bd.length>=11) u.searchParams.set('a1', '+'+bd); }}
+      u.searchParams.set('a2', 'Individual buyer');
+    }} else {{
     // Calendly Ads event questions, in order: a1 $5K/month (Yes/No), a2 cell phone, a3 'What best describes you?'. a1 and a2 come from the form; Tally has no buyer-type question, so a3 defaults to 'Individual buyer' (the buyer can change it). Text reminders use Calendly's own optional SMS box, which cannot be prefilled.
     if(extra && extra.budget === 'Yes') u.searchParams.set('a1', 'Yes');
     if(extra && extra.phone){{ var dg = String(extra.phone).replace(/\\D/g,''); if(dg.length===10) dg='1'+dg; if(dg.length>=11) u.searchParams.set('a2', '+'+dg); }}
     u.searchParams.set('a3', 'Individual buyer');
+    }}
     keep.forEach(function(k){{ if(params.get(k)) u.searchParams.set(k, params.get(k)); }});
     if(!params.get('utm_term') && params.get('utm_keyword')) u.searchParams.set('utm_term', params.get('utm_keyword'));
     if(!params.get('utm_source')) u.searchParams.set('utm_source', cfg.source);
@@ -610,7 +625,7 @@ def page(v):
     try{{ if(cfg.metaPixel && window.fbq) fbq('trackCustom', name, params); }}catch(e){{}}
     try{{ if(cfg.googleAds && window.gtag) gtag('event', name === 'ApplicationStep' ? 'application_step' : 'application_form_loaded', params); }}catch(e){{}}
   }});
-  // When the Tally form is submitted, qualified applicants get the Calendly ads event right here. Its redirect opens /confirmed/.
+  // When the Tally form is submitted, Partner applicants get the Calendly ads event and Bootstrapped applicants get the clone event. The event redirect opens /confirmed/.
   window.addEventListener('message', function(ev){{
     var d = ev.data;
     if(typeof d === 'string'){{ try{{ d = JSON.parse(d); }}catch(e){{ return; }} }}
@@ -630,13 +645,17 @@ def page(v):
       return (v === undefined || v === null) ? '' : String(v);
     }}
     f.forEach(function(x){{
-      var t = (x.title||x.label||'').toLowerCase(), val = text(x);
-      if(t.indexOf('your name') > -1 || t.indexOf('full name') > -1) ans.name = val;
+      var raw = x.title||x.label||'';
+      var t = raw.toLowerCase(), val = text(x);
+      // Exact normalized titles, so the $5,000 question and the conditional follow-up can never collide.
+      var nt = t.replace(/[\u2018\u2019]/g, "'").replace(/\\s+/g, ' ').trim().replace(/\\?+$/, '');
+      if(nt === 'do you have at least $5,000 per month to spend on off-market deal flow') ans.budget = val;
+      else if(nt === 'what can you invest per month in off-market deal flow') ans.bootBudget = val;
+      else if(t.indexOf('your name') > -1 || t.indexOf('full name') > -1) ans.name = val;
       else if(t.indexOf('email') > -1) ans.email = val;
       else if(t.indexOf('phone') > -1) ans.phone = val;
       else if(t.indexOf('your search') > -1) ans.timeline = val;
       else if(t.indexOf('liquid capital') > -1) ans.capital = val;
-      else if(t.indexOf('5,000') > -1) ans.budget = val;
       else if(t.indexOf('9 months') > -1) ans.months = val;
     }});
     track();
@@ -657,17 +676,37 @@ def page(v):
       if(tlTier === 3) return budOk && capOk;
       return true;
     }}
-    var dq = !qualifyAnswers(ans);
-    try{{ console.log('[OS] tally answers', JSON.stringify(ans), 'qualified', !dq); }}catch(e){{}}
+    function normText(s){{
+      return String(s||'').replace(/[\u2018\u2019]/g, "'").replace(/\\s+/g, ' ').trim().toLowerCase();
+    }}
+    // Blank search stage and "just exploring" fail curiosity. Any other answer passes. Liquid capital is not part of this gate.
+    function searchIsCurious(tl){{
+      if(!tl) return false;
+      if(tl.indexOf('just exploring') > -1 || tl.indexOf("i'm just exploring") === 0 || tl.indexOf('exploring the idea') > -1) return false;
+      return true;
+    }}
+    function intakeTier(a){{
+      if(qualifyAnswers(a)) return 'Partner';
+      var bud = normText(a.budget), boot = normText(a.bootBudget), tl = normText(a.timeline);
+      // $250K liquid capital is relaxed here. A No on the 9 month question does not block this tier.
+      if(/^no\\b/.test(bud) && boot.indexOf('$3,000 to $4,999') > -1 && searchIsCurious(tl)) return 'Bootstrapped';
+      return 'not qualified';
+    }}
+    var tier = intakeTier(ans);
+    var offered = tier !== 'not qualified';
+    try{{ console.log('[OS] tally answers', JSON.stringify(ans), 'tier', tier); }}catch(e){{}}
     // Send the application to GoHighLevel (workflow: Ad Landing Page Applications).
     var label = cfg.source === 'meta' ? 'Meta ads (start.outsearched.com)' : 'Google ads (live.outsearched.com)';
     var tlLabel = cfg.source === 'meta' ? 'Search stage' : 'Timeline';
+    var tierTag = tier === 'not qualified' ? 'not qualified' : tier.toLowerCase();
     var rec = {{
-      source: cfg.source, tags: cfg.source + ' lead, tally application' + (dq ? ', not qualified' : ''),
+      source: cfg.source, tags: cfg.source + ' lead, tally application, ' + tierTag,
       full_name: ans.name||'', email: ans.email||'', phone: ans.phone||'',
       timeline: ans.timeline||'', liquid_capital: ans.capital||'', five_k_per_month: ans.budget||'', nine_months: ans.months||'',
-      qualified: dq ? 'no' : 'yes',
-      summary: 'Source: ' + label + ' | ' + tlLabel + ': ' + (ans.timeline||'') + ' | Liquid capital: ' + (ans.capital||'') + ' | $5K per month: ' + (ans.budget||'') + ' | 9 months: ' + (ans.months||'') + ' | Qualified: ' + (dq ? 'no' : 'yes') + ' | Campaign: ' + (params.get('utm_campaign')||''),
+      bootstrapped_budget_range: ans.bootBudget || '',
+      intake_tier: tier,
+      qualified: offered ? 'yes' : 'no',
+      summary: 'Source: ' + label + ' | ' + tlLabel + ': ' + (ans.timeline||'') + ' | Liquid capital: ' + (ans.capital||'') + ' | $5K per month: ' + (ans.budget||'') + ' | 9 months: ' + (ans.months||'') + ' | Qualified: ' + (offered ? 'yes' : 'no') + ' | Campaign: ' + (params.get('utm_campaign')||'') + ' | Bootstrapped budget range: ' + (ans.bootBudget||'') + ' | Intake tier: ' + tier,
       utm_source: params.get('utm_source')||'', utm_medium: params.get('utm_medium')||'', utm_campaign: params.get('utm_campaign')||'',
       utm_content: params.get('utm_content')||'', utm_term: params.get('utm_term')||params.get('utm_keyword')||'',
       gclid: params.get('gclid')||'', fbclid: params.get('fbclid')||'', page: location.href.split('#')[0],
@@ -675,15 +714,17 @@ def page(v):
     }};
     try{{ fetch(cfg.ghl, {{method:'POST', headers:{{'content-type':'application/json'}}, body: JSON.stringify(rec), keepalive:true}}); }}catch(e){{}}
     var fr = document.querySelector('#apply iframe[src*="tally.so"]'); if(fr) fr.style.display = 'none';
-    if(dq){{
+    if(tier === 'Partner'){{
+      showCalendly(ans.name, ans.email, 'You qualify. Pick a time for your free strategy call with Nate.', ans);
+      document.getElementById('apply').scrollIntoView({{behavior:'smooth', block:'start'}});
+    }} else if(tier === 'Bootstrapped'){{
+      showCalendly(ans.name, ans.email, 'Thanks. Pick a time for your free strategy call with Nate to talk through your options.', {{tier: 'Bootstrapped', phone: ans.phone, budget: ans.budget}});
+      document.getElementById('apply').scrollIntoView({{behavior:'smooth', block:'start'}});
+    }} else {{
       // Not a fit right now: show our own message instead of Tally's generic thank-you screen.
-      var first = String(ans.name||'').trim().split(/\s+/)[0];
+      var first = String(ans.name||'').trim().split(/\\s+/)[0];
       document.getElementById('dq-title').textContent = first ? ('Thanks for applying, ' + first + '.') : 'Thanks for applying.';
       document.getElementById('dq').classList.add('show');
-      document.getElementById('apply').scrollIntoView({{behavior:'smooth', block:'start'}});
-    }}
-    if(!dq){{
-      showCalendly(ans.name, ans.email, 'You qualify. Pick a time for your free strategy call with Nate.', ans);
       document.getElementById('apply').scrollIntoView({{behavior:'smooth', block:'start'}});
     }}
   }});
@@ -774,9 +815,26 @@ def privacy_page(v):
 </html>"""
 
 
+def output_dir(key):
+    preferred = OUT[key]
+    if os.path.isdir(preferred):
+        return preferred
+    # This checkout is one variant. Write that variant here when the original build paths are absent.
+    cname = os.path.join(HERE, "CNAME")
+    if os.path.isfile(cname):
+        with open(cname) as f:
+            if f.read().strip() == VARIANTS[key]["domain"]:
+                return HERE
+    return None
+
+
 if __name__ == "__main__":
+    built = False
     for key, v in VARIANTS.items():
-        dst = OUT[key]
+        dst = output_dir(key)
+        if not dst:
+            print("skip", key, "(output directory is not present)")
+            continue
         if os.path.isdir(ASSETS):  # source logos only exist in the original build workspace; repos already hold the outputs
             make_assets(dst)
         with open(os.path.join(dst, "index.html"), "w") as f:
@@ -791,11 +849,17 @@ if __name__ == "__main__":
         for sub in ["schedule"]:
             os.makedirs(os.path.join(dst, sub), exist_ok=True)
             with open(os.path.join(dst, sub, "index.html"), "w") as f:
-                f.write(page(v))
+                f.write(page(v, h1=SCHEDULE_H1.get(key)))
         # Any other unknown path: send the visitor to the home page, keeping the ad's tracking parameters.
         with open(os.path.join(dst, "404.html"), "w") as f:
             f.write('<!doctype html><meta charset="utf-8"><title>OutSearched</title><meta name="robots" content="noindex">'
                     '<script>location.replace("/"+location.search+location.hash)</script>'
                     '<a href="/">Continue to OutSearched</a>')
-        shutil.copy(os.path.abspath(__file__), os.path.join(dst, "build_lp.py"))
+        src_py = os.path.abspath(__file__)
+        dst_py = os.path.join(dst, "build_lp.py")
+        if os.path.abspath(dst_py) != src_py:
+            shutil.copy(src_py, dst_py)
         print("built", key, "->", dst)
+        built = True
+    if not built:
+        raise SystemExit("no landing page output directory")
