@@ -87,7 +87,8 @@ WISTIA_STEPS = [m for m in VID_STEPS if isinstance(m, str)]
 def step_player(m):
     if isinstance(m, str):
         return f'<wistia-player media-id="{m}" aspect="1.7777777777777777"></wistia-player>'
-    return (f'<video src="{m["src"]}" poster="{m["poster"]}" controls playsinline preload="none" '
+    # Poster is applied when the player nears the viewport, so below-the-fold stills stay off the first load.
+    return (f'<video src="{m["src"]}" data-poster="{m["poster"]}" controls playsinline preload="none" '
             f'aria-label="{e(m["label"])}"></video>')
 
 # ------------------------------------------------------------------ content
@@ -362,6 +363,10 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
 
 FONTS = ('<link rel="preconnect" href="https://calendly.com"><link rel="preconnect" href="https://assets.calendly.com"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">')
+# Warm Calendly before the applicant finishes the form. widget.js still boots the inline embed the same way.
+CAL_HINTS = ('<link rel="dns-prefetch" href="https://calendly.com"><link rel="dns-prefetch" href="https://assets.calendly.com">'
+             '<link rel="preload" href="https://assets.calendly.com/assets/external/widget.js" as="script">'
+             '<link rel="preload" href="https://assets.calendly.com/assets/external/widget.css" as="style">')
 
 e = html.escape
 
@@ -437,13 +442,23 @@ def page(v, h1=None):
     # appends originPage and the page's own query string (utm_*, fbclid, ...), and turns on dynamicHeight resizing.
     # Nov 25, 2026: load the form right away (was a 5-second fallback, which left a blank box on mobile).
     # data-tally-src is removed so embed.js treats it as a normal dynamicHeight iframe and still auto-resizes it.
+    # Pass _fbp and the browser user agent into the Tally embed as hidden fields fbp and user_agent.
+    # Existing UTM, gclid and fbclid passthrough is unchanged. Hidden fields must also exist on the Tally form.
     tally_script = ('<script>(function(){'
+                    'function cookie(n){var parts=document.cookie.split(";");for(var i=0;i<parts.length;i++){var p=parts[i].trim();if(p.indexOf(n+"=")===0)return decodeURIComponent(p.slice(n.length+1));}return "";}'
+                    'function addMatch(u){var fbp=cookie("_fbp");if(fbp&&!u.searchParams.has("fbp"))u.searchParams.set("fbp",fbp);'
+                    'if(!u.searchParams.has("user_agent")&&navigator.userAgent)u.searchParams.set("user_agent",navigator.userAgent);}'
+                    'function boot(){'
+                    'document.querySelectorAll("iframe[data-tally-src]").forEach(function(fr){var u=new URL(fr.getAttribute("data-tally-src"));addMatch(u);fr.setAttribute("data-tally-src",u.toString());});'
                     'var s=document.createElement("script");s.src="https://tally.so/widgets/embed.js";s.async=true;document.body.appendChild(s);'
                     'setTimeout(function(){document.querySelectorAll("iframe[data-tally-src]").forEach(function(fr){'
                     'if(fr.getAttribute("src"))return;'
                     'var u=new URL(fr.getAttribute("data-tally-src"));'
                     'new URLSearchParams(location.search).forEach(function(v,k){if(!u.searchParams.has(k))u.searchParams.set(k,v);});'
+                    'addMatch(u);'
                     'u.searchParams.set("originPage",location.pathname);fr.removeAttribute("data-tally-src");fr.src=u.toString();});},0);'
+                    '}'
+                    '(function wait(n){if(cookie("_fbp")||n<=0)boot();else setTimeout(function(){wait(n-1);},50);})(16);'
                     '})();</script>') if v["tally_form"] else ""
     url = f"https://{v['domain']}/"
     desc = "We find, contact and qualify off-market business owners that match your exact buy box. Your deal team is live in 21 days."
@@ -465,8 +480,10 @@ def page(v, h1=None):
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 {FONTS}
+{CAL_HINTS}
 <style>{CSS}</style>
 {tracking_head(v)}
+<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
 </head>
 <body>
 <header class="top">
@@ -500,7 +517,7 @@ def page(v, h1=None):
       <h2>How we build an off-market deal engine around your buy box</h2>
       <p class="lede">90 seconds on how we build and staff your deal team.</p>
     </div>
-    <div class="video-wrap"><div class="video"><video src="{HERO_VIDEO}" poster="{HERO_POSTER}" controls playsinline preload="metadata" aria-label="How OutSearched builds your off-market deal pipeline"></video></div></div>
+    <div class="video-wrap"><div class="video"><video src="{HERO_VIDEO}" data-poster="{HERO_POSTER}" controls playsinline preload="none" aria-label="How OutSearched builds your off-market deal pipeline"></video></div></div>
   </div>
 </section>
 
@@ -572,9 +589,35 @@ def page(v, h1=None):
 (function(cfg){{
   var params = new URLSearchParams(location.search);
   var keep = ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"];
-  function track(){{
+  function metaEmail(s){{ return String(s||'').trim().toLowerCase(); }}
+  function metaPhone(s){{
+    var d = String(s||'').replace(/\\D/g,'').replace(/^0+/,'');
+    if(d.length === 10) d = '1' + d;
+    return d;
+  }}
+  function metaName(s){{ return String(s||'').trim().toLowerCase().replace(/[^a-z\\u00c0-\\u024f]/g,''); }}
+  function splitName(full){{
+    var p = String(full||'').trim().split(/\\s+/).filter(Boolean);
+    return {{fn: p[0] || '', ln: p.length > 1 ? p[p.length-1] : ''}};
+  }}
+  function applyMetaMatch(ans){{
+    if(!(cfg.metaPixel && window.fbq) || !ans) return;
+    var names = splitName(ans.name), ud = {{}};
+    var em = metaEmail(ans.email); if(em) ud.em = em;
+    var ph = metaPhone(ans.phone); if(ph) ud.ph = ph;
+    var fn = metaName(names.fn); if(fn) ud.fn = fn;
+    var ln = metaName(names.ln); if(ln) ud.ln = ln;
+    if(Object.keys(ud).length) fbq('init', cfg.metaPixel, ud);
+  }}
+  function track(ans, eventId){{
     try{{ if(cfg.googleAds && window.gtag) gtag('event','generate_lead'); }}catch(e){{}}
-    try{{ if(cfg.metaPixel && window.fbq) fbq('track','Lead'); }}catch(e){{}}
+    try{{
+      if(cfg.metaPixel && window.fbq){{
+        applyMetaMatch(ans);
+        if(eventId) fbq('track','Lead', {{}}, {{eventID: String(eventId)}});
+        else fbq('track','Lead');
+      }}
+    }}catch(e){{}}
   }}
   var CAL_BOOT = "{CALENDLY_BOOT}";
   var loaded = false;
@@ -658,7 +701,7 @@ def page(v, h1=None):
       else if(t.indexOf('liquid capital') > -1) ans.capital = val;
       else if(t.indexOf('9 months') > -1) ans.months = val;
     }});
-    track();
+    track(ans, d.payload.id || d.payload.responseId || '');
     function qualifyAnswers(a){{
       var norm = function(s){{ return String(s||'').replace(/[\u2018\u2019]/g, "'").replace(/\\s+/g, ' ').trim().toLowerCase(); }};
       var tl = norm(a.timeline), cap = norm(a.capital), bud = norm(a.budget), mo = norm(a.months);
@@ -732,7 +775,16 @@ def page(v, h1=None):
 }})(OS_CFG);
 </script>
 {tally_script}
-<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
+<script>(function(){{
+  var vids = document.querySelectorAll('video[data-poster]');
+  if(!vids.length) return;
+  function show(v){{ if(v.getAttribute('data-poster') && !v.getAttribute('poster')) v.setAttribute('poster', v.getAttribute('data-poster')); }}
+  if(!('IntersectionObserver' in window)){{ vids.forEach(show); return; }}
+  var io = new IntersectionObserver(function(entries){{
+    entries.forEach(function(en){{ if(en.isIntersecting){{ show(en.target); io.unobserve(en.target); }} }});
+  }}, {{rootMargin: '240px 0px'}});
+  vids.forEach(function(v){{ io.observe(v); }});
+}})();</script>
 {'<script src="https://fast.wistia.com/player.js" async></script>' if WISTIA_STEPS else ''}
 {''.join(f'<script src="https://fast.wistia.com/embed/{m}.js" async type="module"></script>' for m in WISTIA_STEPS)}
 </body>

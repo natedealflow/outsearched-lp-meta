@@ -16,6 +16,7 @@
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://calendly.com"><link rel="preconnect" href="https://assets.calendly.com"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<link rel="dns-prefetch" href="https://calendly.com"><link rel="dns-prefetch" href="https://assets.calendly.com"><link rel="preload" href="https://assets.calendly.com/assets/external/widget.js" as="script"><link rel="preload" href="https://assets.calendly.com/assets/external/widget.css" as="style">
 <style>
 :root{
   --navy:#2E4058; --navy-900:#16202E; --navy-800:#223247; --navy-100:#DCE2E9; --navy-050:#F2F5F8;
@@ -199,6 +200,7 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
 </style>
 <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','4211957752402802');fbq('track','PageView');</script>
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=4211957752402802&ev=PageView&noscript=1"></noscript>
+<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
 </head>
 <body>
 <header class="top">
@@ -247,7 +249,7 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
       <h2>How we build an off-market deal engine around your buy box</h2>
       <p class="lede">90 seconds on how we build and staff your deal team.</p>
     </div>
-    <div class="video-wrap"><div class="video"><video src="https://outsearched-projects.vercel.app/videos/main-v1.mp4" poster="https://outsearched-projects.vercel.app/videos/main-v1-poster.jpg" controls playsinline preload="metadata" aria-label="How OutSearched builds your off-market deal pipeline"></video></div></div>
+    <div class="video-wrap"><div class="video"><video src="https://outsearched-projects.vercel.app/videos/main-v1.mp4" data-poster="https://outsearched-projects.vercel.app/videos/main-v1-poster.jpg" controls playsinline preload="none" aria-label="How OutSearched builds your off-market deal pipeline"></video></div></div>
   </div>
 </section>
 
@@ -265,7 +267,7 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
           <p>We lock in exactly what you can buy: size, geography, vertical and EBITDA. Then we build a custom list of owners who match your mandate.</p>
           <p class="pay">You only ever look at businesses that actually fit.</p>
         </div>
-        <div class="video"><video src="https://outsearched-projects.vercel.app/videos/step1-v1.mp4" poster="https://outsearched-projects.vercel.app/videos/step1-v1-poster.jpg" controls playsinline preload="none" aria-label="Step 1: how we define your mandate and build your list"></video></div>
+        <div class="video"><video src="https://outsearched-projects.vercel.app/videos/step1-v1.mp4" data-poster="https://outsearched-projects.vercel.app/videos/step1-v1-poster.jpg" controls playsinline preload="none" aria-label="Step 1: how we define your mandate and build your list"></video></div>
       </div>
       <div class="step">
         <div class="step-text">
@@ -274,7 +276,7 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
           <p>We enrich the data, write the messaging and reach owners by email, phone and direct mail. No brokers, no auctions. We get in before the deal is listed.</p>
           <p class="pay">While everyone else fights over listed deals, you are already talking with the owner.</p>
         </div>
-        <div class="video"><video src="https://outsearched-projects.vercel.app/videos/step2-v2.mp4" poster="https://outsearched-projects.vercel.app/videos/step2-v1-poster.jpg" controls playsinline preload="none" aria-label="Step 2: how we reach owners directly"></video></div>
+        <div class="video"><video src="https://outsearched-projects.vercel.app/videos/step2-v2.mp4" data-poster="https://outsearched-projects.vercel.app/videos/step2-v1-poster.jpg" controls playsinline preload="none" aria-label="Step 2: how we reach owners directly"></video></div>
       </div>
       <div class="step">
         <div class="step-text">
@@ -283,7 +285,7 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
           <p>We take the first calls, screen the owners, get NDAs signed and pull the financials. You get a full report every week.</p>
           <p class="pay">When you find one you like, we help you negotiate to a signed LOI.</p>
         </div>
-        <div class="video"><video src="https://outsearched-projects.vercel.app/videos/step3-v3.mp4" poster="https://outsearched-projects.vercel.app/videos/step3-v1-poster.jpg" controls playsinline preload="none" aria-label="Step 3: how we qualify owners, get financials and get you to LOI"></video></div>
+        <div class="video"><video src="https://outsearched-projects.vercel.app/videos/step3-v3.mp4" data-poster="https://outsearched-projects.vercel.app/videos/step3-v1-poster.jpg" controls playsinline preload="none" aria-label="Step 3: how we qualify owners, get financials and get you to LOI"></video></div>
       </div></div>
   </div>
 </section>
@@ -382,9 +384,35 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
 (function(cfg){
   var params = new URLSearchParams(location.search);
   var keep = ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"];
-  function track(){
+  function metaEmail(s){ return String(s||'').trim().toLowerCase(); }
+  function metaPhone(s){
+    var d = String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+    if(d.length === 10) d = '1' + d;
+    return d;
+  }
+  function metaName(s){ return String(s||'').trim().toLowerCase().replace(/[^a-z\u00c0-\u024f]/g,''); }
+  function splitName(full){
+    var p = String(full||'').trim().split(/\s+/).filter(Boolean);
+    return {fn: p[0] || '', ln: p.length > 1 ? p[p.length-1] : ''};
+  }
+  function applyMetaMatch(ans){
+    if(!(cfg.metaPixel && window.fbq) || !ans) return;
+    var names = splitName(ans.name), ud = {};
+    var em = metaEmail(ans.email); if(em) ud.em = em;
+    var ph = metaPhone(ans.phone); if(ph) ud.ph = ph;
+    var fn = metaName(names.fn); if(fn) ud.fn = fn;
+    var ln = metaName(names.ln); if(ln) ud.ln = ln;
+    if(Object.keys(ud).length) fbq('init', cfg.metaPixel, ud);
+  }
+  function track(ans, eventId){
     try{ if(cfg.googleAds && window.gtag) gtag('event','generate_lead'); }catch(e){}
-    try{ if(cfg.metaPixel && window.fbq) fbq('track','Lead'); }catch(e){}
+    try{
+      if(cfg.metaPixel && window.fbq){
+        applyMetaMatch(ans);
+        if(eventId) fbq('track','Lead', {}, {eventID: String(eventId)});
+        else fbq('track','Lead');
+      }
+    }catch(e){}
   }
   var CAL_BOOT = "https://calendly.com/nate-outsearched/strategy-call-with-outsearched-clone";
   var loaded = false;
@@ -468,7 +496,7 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
       else if(t.indexOf('liquid capital') > -1) ans.capital = val;
       else if(t.indexOf('9 months') > -1) ans.months = val;
     });
-    track();
+    track(ans, d.payload.id || d.payload.responseId || '');
     function qualifyAnswers(a){
       var norm = function(s){ return String(s||'').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase(); };
       var tl = norm(a.timeline), cap = norm(a.capital), bud = norm(a.budget), mo = norm(a.months);
@@ -541,8 +569,17 @@ footer .fine{font-size:12px;color:var(--sage);max-width:80ch}
   if(!cfg.tally) showCalendly('', '', '');
 })(OS_CFG);
 </script>
-<script>(function(){var s=document.createElement("script");s.src="https://tally.so/widgets/embed.js";s.async=true;document.body.appendChild(s);setTimeout(function(){document.querySelectorAll("iframe[data-tally-src]").forEach(function(fr){if(fr.getAttribute("src"))return;var u=new URL(fr.getAttribute("data-tally-src"));new URLSearchParams(location.search).forEach(function(v,k){if(!u.searchParams.has(k))u.searchParams.set(k,v);});u.searchParams.set("originPage",location.pathname);fr.removeAttribute("data-tally-src");fr.src=u.toString();});},0);})();</script>
-<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
+<script>(function(){function cookie(n){var parts=document.cookie.split(";");for(var i=0;i<parts.length;i++){var p=parts[i].trim();if(p.indexOf(n+"=")===0)return decodeURIComponent(p.slice(n.length+1));}return "";}function addMatch(u){var fbp=cookie("_fbp");if(fbp&&!u.searchParams.has("fbp"))u.searchParams.set("fbp",fbp);if(!u.searchParams.has("user_agent")&&navigator.userAgent)u.searchParams.set("user_agent",navigator.userAgent);}function boot(){document.querySelectorAll("iframe[data-tally-src]").forEach(function(fr){var u=new URL(fr.getAttribute("data-tally-src"));addMatch(u);fr.setAttribute("data-tally-src",u.toString());});var s=document.createElement("script");s.src="https://tally.so/widgets/embed.js";s.async=true;document.body.appendChild(s);setTimeout(function(){document.querySelectorAll("iframe[data-tally-src]").forEach(function(fr){if(fr.getAttribute("src"))return;var u=new URL(fr.getAttribute("data-tally-src"));new URLSearchParams(location.search).forEach(function(v,k){if(!u.searchParams.has(k))u.searchParams.set(k,v);});addMatch(u);u.searchParams.set("originPage",location.pathname);fr.removeAttribute("data-tally-src");fr.src=u.toString();});},0);}(function wait(n){if(cookie("_fbp")||n<=0)boot();else setTimeout(function(){wait(n-1);},50);})(16);})();</script>
+<script>(function(){
+  var vids = document.querySelectorAll('video[data-poster]');
+  if(!vids.length) return;
+  function show(v){ if(v.getAttribute('data-poster') && !v.getAttribute('poster')) v.setAttribute('poster', v.getAttribute('data-poster')); }
+  if(!('IntersectionObserver' in window)){ vids.forEach(show); return; }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ show(en.target); io.unobserve(en.target); } });
+  }, {rootMargin: '240px 0px'});
+  vids.forEach(function(v){ io.observe(v); });
+})();</script>
 
 
 </body>
